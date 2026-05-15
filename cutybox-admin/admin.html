@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>큐티박스 관리자</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --pink: #FF6B9D;
+      --light-pink: #FFF0F5;
+      --dark-pink: #E75480;
+      --gray: #999;
+      --white: #fff;
+      --shadow: 0 4px 20px rgba(255, 107, 157, 0.15);
+    }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: #FFF5F7;
+      min-height: 100vh;
+    }
+
+    /* 로그인 화면 */
+    #login-screen {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .login-box {
+      background: white;
+      border-radius: 24px;
+      padding: 48px 40px;
+      width: 360px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .login-box .emoji { font-size: 56px; margin-bottom: 16px; }
+    .login-box h1 { font-size: 22px; font-weight: 700; color: var(--dark-pink); margin-bottom: 8px; }
+    .login-box p { font-size: 14px; color: var(--gray); margin-bottom: 32px; }
+
+    .login-box input {
+      width: 100%;
+      padding: 14px 16px;
+      border: 2px solid #FFD6E7;
+      border-radius: 12px;
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+      margin-bottom: 16px;
+      transition: border-color 0.2s;
+    }
+
+    .login-box input:focus { border-color: var(--pink); }
+
+    .login-box button {
+      width: 100%;
+      padding: 14px;
+      background: var(--pink);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .login-box button:hover { opacity: 0.9; }
+    .login-error { color: #e74c3c; font-size: 13px; margin-top: 8px; }
+
+    /* 관리자 화면 */
+    #admin-screen { display: none; }
+
+    header {
+      background: white;
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 12px rgba(255,107,157,0.1);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    header h1 { font-size: 20px; font-weight: 700; color: var(--dark-pink); }
+    header span { font-size: 13px; color: var(--gray); }
+
+    .stats {
+      display: flex;
+      gap: 16px;
+      padding: 24px 32px;
+    }
+
+    .stat-card {
+      background: white;
+      border-radius: 16px;
+      padding: 20px 24px;
+      flex: 1;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-card .label { font-size: 13px; color: var(--gray); margin-bottom: 8px; }
+    .stat-card .value { font-size: 32px; font-weight: 700; color: var(--dark-pink); }
+
+    .filters {
+      padding: 0 32px 16px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      padding: 8px 20px;
+      border-radius: 50px;
+      border: 2px solid #FFD6E7;
+      background: white;
+      color: var(--gray);
+      font-size: 14px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-btn.active {
+      background: var(--pink);
+      border-color: var(--pink);
+      color: white;
+      font-weight: 600;
+    }
+
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+      padding: 0 32px 32px;
+    }
+
+    .photo-card {
+      background: white;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s;
+    }
+
+    .photo-card:hover { transform: translateY(-4px); }
+
+    .photo-card img {
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+    }
+
+    .photo-card .card-body {
+      padding: 16px;
+    }
+
+    .photo-card .card-meta {
+      font-size: 12px;
+      color: var(--gray);
+      margin-bottom: 12px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 50px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .status-badge.pending { background: #FFF3CD; color: #856404; }
+    .status-badge.approved { background: #D1FAE5; color: #065F46; }
+    .status-badge.rejected { background: #FEE2E2; color: #991B1B; }
+
+    .card-actions { display: flex; gap: 8px; }
+
+    .btn-approve {
+      flex: 1;
+      padding: 10px;
+      background: #10B981;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .btn-reject {
+      flex: 1;
+      padding: 10px;
+      background: #EF4444;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .btn-approve:hover, .btn-reject:hover { opacity: 0.85; }
+
+    .btn-approve:disabled, .btn-reject:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 80px 32px;
+      color: var(--gray);
+      grid-column: 1 / -1;
+    }
+
+    .empty .emoji { font-size: 48px; margin-bottom: 16px; }
+    .empty p { font-size: 16px; }
+
+    .loading {
+      text-align: center;
+      padding: 80px;
+      color: var(--gray);
+      font-size: 16px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #333;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 50px;
+      font-size: 14px;
+      transition: transform 0.3s;
+      z-index: 100;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+<!-- 로그인 -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="emoji">🎁</div>
+    <h1>큐티박스 관리자</h1>
+    <p>관리자만 접근할 수 있어요</p>
+    <input type="password" id="password-input" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') login()" />
+    <button onclick="login()">로그인</button>
+    <div class="login-error" id="login-error"></div>
+  </div>
+</div>
+
+<!-- 관리자 화면 -->
+<div id="admin-screen">
+  <header>
+    <h1>🎁 큐티박스 관리자</h1>
+    <span id="header-stats">불러오는 중...</span>
+  </header>
+
+  <div class="stats">
+    <div class="stat-card">
+      <div class="label">전체 사진</div>
+      <div class="value" id="stat-total">-</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">승인 대기</div>
+      <div class="value" id="stat-pending" style="color: #856404">-</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">승인됨</div>
+      <div class="value" id="stat-approved" style="color: #065F46">-</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">거절됨</div>
+      <div class="value" id="stat-rejected" style="color: #991B1B">-</div>
+    </div>
+  </div>
+
+  <div class="filters">
+    <button class="filter-btn active" onclick="setFilter('all')">전체</button>
+    <button class="filter-btn" onclick="setFilter('pending')">승인 대기</button>
+    <button class="filter-btn" onclick="setFilter('approved')">승인됨</button>
+    <button class="filter-btn" onclick="setFilter('rejected')">거절됨</button>
+  </div>
+
+  <div class="photo-grid" id="photo-grid">
+    <div class="loading">🐾 사진 불러오는 중...</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ⚠️ 여기에 실제 값 넣어줘요
+  const SUPABASE_URL = 'https://ybnlahldndruphsnpuma.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlibmxhaGxkbmRydXBoc25wdW1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg3MTI5MDgsImV4cCI6MjA5NDI4ODkwOH0.99dSVp4bOrMktEEzi33vHLYN67Ujxl1Aqdst-ri55yg';
+  const ADMIN_PASSWORD = 'cutybox990508'; // 원하는 비밀번호로 바꿔요
+
+  let currentFilter = 'all';
+  let allPhotos = [];
+
+  function login() {
+    const pw = document.getElementById('password-input').value;
+    if (pw === ADMIN_PASSWORD) {
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('admin-screen').style.display = 'block';
+      loadPhotos();
+    } else {
+      document.getElementById('login-error').textContent = '비밀번호가 틀렸어요 😢';
+    }
+  }
+
+  async function loadPhotos() {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/photos?select=*&order=created_at.desc`, {
+        headers: {
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+        }
+      });
+      allPhotos = await res.json();
+      updateStats();
+      renderPhotos();
+    } catch(e) {
+      document.getElementById('photo-grid').innerHTML = '<div class="empty"><div class="emoji">😢</div><p>사진을 불러오지 못했어요</p></div>';
+    }
+  }
+
+  function updateStats() {
+    const pending = allPhotos.filter(p => !p.approved && p.approved !== false || p.approved === null || p.approved === false).length;
+    const approved = allPhotos.filter(p => p.approved === true).length;
+    const rejected = allPhotos.filter(p => p.approved === false && p.rejected === true).length;
+
+    document.getElementById('stat-total').textContent = allPhotos.length;
+    document.getElementById('stat-pending').textContent = allPhotos.filter(p => p.approved === null || p.approved === false && !p.rejected).length;
+    document.getElementById('stat-approved').textContent = approved;
+    document.getElementById('stat-rejected').textContent = rejected;
+    document.getElementById('header-stats').textContent = `총 ${allPhotos.length}장`;
+  }
+
+  function setFilter(filter) {
+    currentFilter = filter;
+    document.querySelectorAll('.filter-btn').forEach((btn, i) => {
+      btn.classList.toggle('active', ['all','pending','approved','rejected'][i] === filter);
+    });
+    renderPhotos();
+  }
+
+  function renderPhotos() {
+    const filtered = allPhotos.filter(p => {
+      if (currentFilter === 'all') return true;
+      if (currentFilter === 'approved') return p.approved === true;
+      if (currentFilter === 'rejected') return p.approved === false;
+      if (currentFilter === 'pending') return p.approved === null;
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      document.getElementById('photo-grid').innerHTML = `
+        <div class="empty">
+          <div class="emoji">🐾</div>
+          <p>사진이 없어요!</p>
+        </div>`;
+      return;
+    }
+
+    document.getElementById('photo-grid').innerHTML = filtered.map(photo => `
+      <div class="photo-card" id="card-${photo.id}">
+        <img src="${photo.image_url}" alt="사진" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22280%22 height=%22220%22><rect fill=%22%23FFE4EF%22 width=%22280%22 height=%22220%22/><text x=%22140%22 y=%22120%22 text-anchor=%22middle%22 font-size=%2248%22>🐾</text></svg>'" />
+        <div class="card-body">
+          <div class="card-meta">${new Date(photo.created_at).toLocaleString('ko-KR')}</div>
+          <span class="status-badge ${photo.approved === true ? 'approved' : photo.approved === false ? 'rejected' : 'pending'}">
+            ${photo.approved === true ? '✅ 승인됨' : photo.approved === false ? '❌ 거절됨' : '⏳ 대기중'}
+          </span>
+          <div class="card-actions">
+            <button class="btn-approve" onclick="updatePhoto('${photo.id}', true)" ${photo.approved === true ? 'disabled' : ''}>✅ 승인</button>
+            <button class="btn-reject" onclick="updatePhoto('${photo.id}', false)" ${photo.approved === false ? 'disabled' : ''}>❌ 거절</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function updatePhoto(id, approved) {
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/photos?id=eq.${id}`, {
+        method: 'PATCH',
+        headers: {
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal',
+        },
+        body: JSON.stringify({ approved })
+      });
+
+      const photo = allPhotos.find(p => p.id === id);
+      if (photo) photo.approved = approved;
+      updateStats();
+      renderPhotos();
+      showToast(approved ? '✅ 승인했어요!' : '❌ 거절했어요!');
+    } catch(e) {
+      showToast('오류가 발생했어요 😢');
+    }
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+</script>
+</body>
+</html>

@@ -17,6 +17,7 @@
     "@react-native-async-storage/async-storage": "^3.0.2",
     "@supabase/supabase-js": "^2.78.0",
     "@toss/tds-react-native": "^2.0.3",
+    "base64-arraybuffer": "^1.0.2",
     "brick-module": "0.5.1",
     "react": "19.2.3",
     "react-native": "0.84.0",

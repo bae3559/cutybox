@@ -1,6 +1,8 @@
 import { createRoute } from '@granite-js/react-native';
 import React, { useState } from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, Image, ScrollView } from 'react-native';
+import { Storage } from '@apps-in-toss/framework';
+import { StyleSheet, View, Text, TouchableOpacity, Image, ScrollView ,Alert} from 'react-native';
+
 
 export const Route = createRoute('/', {
   component: Page,
@@ -8,8 +10,20 @@ export const Route = createRoute('/', {
 
 function Page() {
   const navigation = Route.useNavigation();
-  const [tickets, setTickets] = useState(3); // 뽑기 횟수
+  const [tickets, setTickets] = useState(3);
 
+  // 앱 시작시 저장된 횟수 불러오기
+  React.useEffect(() => {
+    const loadTickets = () => {
+      Storage.getItem('tickets').then((val) => {
+        if (val !== null) setTickets(Number(val));
+      });
+    };
+
+    loadTickets();
+    const unsubscribe = navigation.addListener('focus', loadTickets);
+    return unsubscribe;
+  }, [navigation]);
   return (
     <ScrollView contentContainerStyle={styles.container}>
       {/* 헤더 */}
@@ -26,10 +40,14 @@ function Page() {
       <TouchableOpacity
         style={[styles.drawButton, tickets === 0 && styles.drawButtonDisabled]}
         onPress={() => {
-          if (tickets > 0) {
-            setTickets(t => t - 1);
-            navigation.navigate('/result');
+          if (tickets <= 0) {
+            Alert.alert('뽑기 횟수 부족! 😢', '사진을 올려서 횟수를 채워주세요! 📸');
+            return;
           }
+          const newCount = tickets - 1;
+          setTickets(newCount);
+          void Storage.setItem('tickets', String(newCount));
+          navigation.navigate('/result');
         }}
         disabled={tickets === 0}
       >

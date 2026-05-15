@@ -1,2 +1,0 @@
-export const SUPABASE_URL='https://ybnlahldndruphsnpuma.supabase.co'
-export const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlibmxhaGxkbmRydXBoc25wdW1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg3MTI5MDgsImV4cCI6MjA5NDI4ODkwOH0.99dSVp4bOrMktEEzi33vHLYN67Ujxl1Aqdst-ri55yg'

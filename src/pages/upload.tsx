@@ -1,8 +1,12 @@
 import { createRoute } from '@granite-js/react-native';
 import React, { useState } from 'react';
+import { Storage } from '@apps-in-toss/framework';
 import { StyleSheet, View, Text, TouchableOpacity, Image, Alert, ActivityIndicator } from 'react-native';
-import { launchImageLibrary } from 'react-native-image-picker';
 import { supabase } from '../lib/supabase';
+import { fetchAlbumPhotos, FetchAlbumPhotosPermissionError } from '@apps-in-toss/framework';
+import { decode } from 'base64-arraybuffer';
+
+
 
 export const Route = createRoute('/upload', {
   component: Page,
@@ -12,41 +16,49 @@ function Page() {
   const navigation = Route.useNavigation();
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-
   const pickImage = async () => {
-    const result = await launchImageLibrary({
-      mediaType: 'photo',
-      quality: 0.8,
-    });
-
-    if (result.assets && result.assets[0]) {
-      setImageUri(result.assets[0].uri ?? null);
+    try {
+      console.log('사진 선택 시작');
+      const photos = await (fetchAlbumPhotos as any)({
+        base64: true,
+        maxWidth: 800,
+        maxCount: 1,
+      });
+      console.log('photos:', JSON.stringify(photos));
+      if (photos.length > 0 && photos[0]?.dataUri) {
+        const uri = `data:image/jpeg;base64,${photos[0].dataUri}`;
+        setImageUri(uri);
+      }
+    } catch (error) {
+      console.log('에러:', error);
+      if (error instanceof FetchAlbumPhotosPermissionError) {
+        Alert.alert('권한 필요', '사진첩 접근 권한이 필요해요');
+      }
     }
   };
-
   const uploadImage = async () => {
     if (!imageUri) return;
     setUploading(true);
 
     try {
-      // 파일 읽기
-      const response = await fetch(imageUri);
-      const blob = await response.blob();
+      const base64Data = imageUri.split(',')[1];
+      if (!base64Data) return;
+
       const fileName = `photo_${Date.now()}.jpg`;
 
-      // Supabase Storage에 업로드
-      const { data, error } = await supabase.storage
+      // base64를 직접 업로드
+      const { error } = await supabase.storage
         .from('photos')
-        .upload(fileName, blob, { contentType: 'image/jpeg' });
+        .upload(fileName, decode(base64Data), {
+          contentType: 'image/jpeg',
+        });
 
       if (error) throw error;
 
-      // public URL 가져오기
       const { data: urlData } = supabase.storage
         .from('photos')
         .getPublicUrl(fileName);
 
-      // photos 테이블에 저장
       await supabase.from('photos').insert({
         image_url: urlData.publicUrl,
         uploaded_by: 'anonymous',
@@ -55,8 +67,12 @@ function Page() {
       Alert.alert('🎉 업로드 완료!', '뽑기 횟수 +1 획득!', [
         { text: '확인', onPress: () => navigation.goBack() }
       ]);
-    } catch (e) {
-      Alert.alert('오류', '업로드에 실패했어요 ㅜㅜ');
+      const current = await Storage.getItem('tickets');
+      const newCount = (Number(current ?? 3) + 1);
+      await Storage.setItem('tickets', String(newCount));
+    } catch (e: any) {
+      console.log('업로드 에러:', e?.message, JSON.stringify(e));
+      Alert.alert('오류', e?.message ?? '업로드에 실패했어요 ㅜㅜ');
     } finally {
       setUploading(false);
     }
@@ -66,7 +82,15 @@ function Page() {
     <View style={styles.container}>
       <Text style={styles.title}>📸 사진 올리기</Text>
       <Text style={styles.subtitle}>귀여운 사진을 올리면{'\n'}뽑기 횟수 +1 획득!</Text>
-
+      <View style={{ backgroundColor: '#FFF0F5', borderRadius: 12, padding: 16, marginBottom: 24, width: '100%' }}>
+        <Text style={{ fontSize: 13, color: '#E75480', fontWeight: 'bold', marginBottom: 4 }}>⚠️ 업로드 전 꼭 읽어주세요!</Text>
+        <Text style={{ fontSize: 12, color: '#999', lineHeight: 20 }}>
+          • 올린 사진은 다른 사용자에게 공개될 수 있어요{'\n'}
+          • 타인이 불쾌함을 느낄 수 있는 사진은 삼가주세요{'\n'}
+          • 부적절한 사진은 운영자 검토 후 삭제될 수 있어요{'\n'}
+          • 전체 이용가에 맞는 귀여운 사진만 올려주세요 🐾
+        </Text>
+      </View>
       <TouchableOpacity style={styles.uploadBox} onPress={pickImage}>
         {imageUri ? (
           <Image source={{ uri: imageUri }} style={styles.previewImage} />
